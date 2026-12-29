@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>매물PRO 고객센터</title>
+<style>
+  @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Pretendard, -apple-system, "Malgun Gothic", sans-serif; color: #1d1d1f; background: #fff; word-break: keep-all; overflow-wrap: anywhere; }
+  main { max-width: 680px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 28px; margin: 0 0 8px; }
+  .lead { color: #6e6e73; margin: 0 0 24px; line-height: 1.6; }
+  nav { display: flex; gap: 8px; margin-bottom: 24px; }
+  button { font: inherit; cursor: pointer; border-radius: 999px; border: 1px solid #3f51b5; padding: 10px 20px; background: #fff; color: #3f51b5; }
+  button.on, button.primary { background: #3f51b5; color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  .item { border-top: 1px solid #e5e5ea; }
+  .head { display: block; width: 100%; text-align: left; border: 0; border-radius: 0; padding: 16px 0; color: #1d1d1f; }
+  .meta { display: block; font-size: 13px; color: #6e6e73; margin-top: 6px; }
+  .badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #f2f2f7; color: #6e6e73; margin-right: 6px; }
+  .badge.done { background: #e8eaf6; color: #3f51b5; }
+  .detail { padding: 0 0 20px; line-height: 1.7; }
+  .text { white-space: pre-wrap; margin: 0 0 16px; }
+  .answer { background: #f5f6fc; border-radius: 12px; padding: 14px 16px; }
+  label { display: block; font-weight: 600; margin: 18px 0 6px; }
+  input[type=text], input[type=password], textarea { width: 100%; font: inherit; padding: 12px; border: 1px solid #d2d2d7; border-radius: 10px; }
+  textarea { min-height: 180px; resize: vertical; }
+  .choice { font-weight: 400; margin: 6px 0; line-height: 1.6; }
+  .note { font-size: 13px; color: #6e6e73; line-height: 1.7; background: #f5f5f7; border-radius: 10px; padding: 12px 14px; margin: 18px 0 0; }
+  .msg { min-height: 24px; color: #c62828; margin: 12px 0; line-height: 1.6; }
+  .msg.ok { color: #3f51b5; }
+  .hp { position: absolute; left: -9999px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>매물PRO 고객센터</h1>
+  <p class="lead">앱을 쓰면서 궁금한 점을 남겨 주세요. 개발자가 직접 답변합니다. 회원가입은 필요 없습니다.</p>
+  <nav>
+    <button type="button" id="tab-list">질문 보기</button>
+    <button type="button" id="tab-write">질문하기</button>
+  </nav>
+
+  <section id="view-list">
+    <div class="msg" id="list-msg"></div>
+    <div id="list"></div>
+  </section>
+
+  <section id="view-write" hidden>
+    <form id="form" autocomplete="off">
+      <label for="name">별명</label>
+      <input type="text" id="name" maxlength="20" required>
+      <label for="password" id="password-label">비밀번호 (4자 이상)</label>
+      <input type="password" id="password" minlength="4" maxlength="30" autocomplete="new-password" required>
+      <label for="title">제목</label>
+      <input type="text" id="title" maxlength="60" required>
+      <label for="body">내용</label>
+      <textarea id="body" maxlength="2000" required></textarea>
+      <label>공개 설정</label>
+      <label class="choice"><input type="radio" name="visibility" value="비공개" checked> 비공개: 비밀번호를 아는 본인과 개발자만 봅니다</label>
+      <label class="choice"><input type="radio" name="visibility" value="공개"> 공개: 개발자가 확인한 뒤 누구나 볼 수 있습니다</label>
+      <input type="text" class="hp" id="website" tabindex="-1" aria-hidden="true">
+      <div class="note">
+        <b>개인정보 수집·이용 안내</b><br>
+        항목: 별명, 비밀번호(알아볼 수 없게 바꿔 저장), 질문 제목과 내용<br>
+        목적: 질문 접수와 답변<br>
+        보관: 등록일부터 1년, 삭제를 요청하면 바로 삭제 (요청: homez.app.company@gmail.com)<br>
+        저장 위치: Google 스프레드시트<br>
+        동의하지 않을 수 있으며, 이 경우 질문을 등록할 수 없습니다.<br>
+        손님의 이름·전화번호·주소 같은 개인정보는 적지 마세요.
+      </div>
+      <label class="choice"><input type="checkbox" id="agree" required> 위 내용에 동의합니다</label>
+      <div class="msg" id="form-msg"></div>
+      <button type="submit" class="primary" id="send">등록하기</button>
+    </form>
+  </section>
+</main>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var API = 'https://script.google.com/macros/s/AKfycbx7dfACQculhEA444Zz-W-CgNQBF49gbALB-Fz4WaHBQdLRndCIrV4kGXwmO9_o_nn2/exec';
+
+  // 쿠키를 보내지 않아야 구글 계정이 여러 개인 휴대폰에서도 열린다.
+  function api(data) {
+    return fetch(API, {
+      method: 'POST',
+      credentials: 'omit',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(data)
+    }).then(function (res) { return res.json(); });
+  }
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function show(view) {
+    $('view-list').hidden = view !== 'list';
+    $('view-write').hidden = view !== 'write';
+    $('tab-list').className = view === 'list' ? 'on' : '';
+    $('tab-write').className = view === 'write' ? 'on' : '';
+    if (view === 'list') load();
+  }
+
+  function fail(target) {
+    return function () {
+      target.textContent = '연결에 실패했습니다. 잠시 뒤에 다시 시도해 주세요.';
+      $('send').disabled = false;
+    };
+  }
+
+  function load() {
+    var msg = $('list-msg');
+    msg.className = 'msg ok';
+    msg.textContent = '불러오는 중입니다…';
+    api({ action: 'list' }).then(function (r) {
+      if (!r.ok) { msg.textContent = r.message; return; }
+      var items = r.items;
+      msg.textContent = items.length ? '' : '아직 등록된 질문이 없습니다.';
+      $('list').textContent = '';
+      items.forEach(function (item) { $('list').appendChild(row(item)); });
+    }).catch(fail(msg));
+  }
+
+  function row(item) {
+    var wrap = el('div', 'item');
+    var head = el('button', 'head');
+    head.type = 'button';
+    head.appendChild(el('span', 'badge' + (item.answered ? ' done' : ''), item.answered ? '답변 완료' : '답변 대기'));
+    var title = item.open ? item.title : (item.isPrivate ? '🔒 비공개 질문' : '🔒 확인 중인 질문');
+    head.appendChild(el('span', '', title));
+    head.appendChild(el('span', 'meta', item.id + '번 · ' + item.date + (item.open ? ' · ' + item.name : '')));
+    var detail = el('div', 'detail');
+    detail.hidden = true;
+    head.onclick = function () {
+      detail.hidden = !detail.hidden;
+      if (detail.hidden) { detail.textContent = ''; return; }
+      if (item.open) read(item.id, '', detail);
+      else if (!item.hasPassword) detail.textContent = '개발자가 확인한 뒤에 볼 수 있습니다.';
+      else askPassword(item.id, detail);
+    };
+    wrap.appendChild(head);
+    wrap.appendChild(detail);
+    return wrap;
+  }
+
+  function askPassword(id, detail) {
+    var form = el('form');
+    var input = el('input');
+    input.type = 'password';
+    input.placeholder = '질문할 때 정한 비밀번호';
+    input.required = true;
+    var button = el('button', 'primary', '확인');
+    button.type = 'submit';
+    button.style.marginTop = '8px';
+    var msg = el('div', 'msg');
+    form.appendChild(input);
+    form.appendChild(button);
+    form.appendChild(msg);
+    form.onsubmit = function (e) {
+      e.preventDefault();
+      read(id, input.value, detail, msg);
+    };
+    detail.appendChild(form);
+  }
+
+  function read(id, password, detail, msg) {
+    if (msg) { msg.textContent = '확인 중입니다…'; }
+    else { detail.textContent = '불러오는 중입니다…'; }
+    api({ action: 'read', id: id, password: password }).then(function (q) {
+      if (!q.ok) { (msg || detail).textContent = q.message; return; }
+      detail.textContent = '';
+      detail.appendChild(el('p', 'meta', q.title + ' · ' + q.name));
+      detail.appendChild(el('p', 'text', q.body));
+      var answer = el('div', 'answer');
+      answer.appendChild(el('b', '', '개발자 답변'));
+      answer.appendChild(el('div', 'text', q.answer || '아직 답변 전입니다.'));
+      detail.appendChild(answer);
+    }).catch(fail(msg || detail));
+  }
+
+  $('tab-list').onclick = function () { show('list'); };
+  $('tab-write').onclick = function () { $('form-msg').textContent = ''; show('write'); };
+
+  // 공개를 고르면 비밀번호는 비워 둘 수 있다.
+  function syncPassword() {
+    var isPrivate = document.querySelector('input[name=visibility]:checked').value === '비공개';
+    $('password').required = isPrivate;
+    $('password-label').textContent = isPrivate ? '비밀번호 (4자 이상)' : '비밀번호 (공개 질문은 비워도 됩니다)';
+  }
+  Array.prototype.forEach.call(document.getElementsByName('visibility'), function (radio) {
+    radio.onchange = syncPassword;
+  });
+
+  $('form').onsubmit = function (e) {
+    e.preventDefault();
+    var msg = $('form-msg');
+    msg.className = 'msg ok';
+    msg.textContent = '등록 중입니다…';
+    $('send').disabled = true;
+    api({ action: 'submit', form: {
+      name: $('name').value,
+      password: $('password').value,
+      title: $('title').value,
+      body: $('body').value,
+      visibility: document.querySelector('input[name=visibility]:checked').value,
+      agree: $('agree').checked,
+      website: $('website').value
+    } }).then(function (r) {
+      $('send').disabled = false;
+      msg.className = r.ok ? 'msg ok' : 'msg';
+      msg.textContent = r.ok
+        ? r.id + '번으로 접수됐습니다. 답변은 [질문 보기]의 ' + r.id + '번에서 확인해 주세요.'
+        : r.message;
+      if (r.ok) { $('form').reset(); syncPassword(); }
+    }).catch(fail(msg));
+  };
+
+  show(/[?&]p=write/.test(location.search) ? 'write' : 'list');
+})();
+</script>
+</body>
+</html>
